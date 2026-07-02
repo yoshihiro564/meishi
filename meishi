@@ -1,0 +1,1176 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>名刺管理ツール</title>
+<style>
+  :root{
+    --ink:#182430;          /* 濃紺インク */
+    --ink-2:#3a4a5a;
+    --paper:#f5f6f4;        /* 台帳の紙 */
+    --surface:#ffffff;
+    --line:#dfe3e0;
+    --line-2:#eceeeb;
+    --navy:#1f4d63;         /* 主要アクション */
+    --navy-d:#163b4d;
+    --teal:#2a8f8a;
+    --amber:#c58a2e;
+    --red:#b23a3a;
+    --muted:#6b7680;
+    --chip:#eef2f1;
+    --shadow:0 1px 2px rgba(24,36,48,.06),0 6px 18px rgba(24,36,48,.06);
+    --radius:12px;
+    --font: -apple-system, BlinkMacSystemFont, "Hiragino Kaku Gothic ProN","Hiragino Sans","Noto Sans JP","Yu Gothic UI","Yu Gothic",Meiryo,sans-serif;
+    --mono: ui-monospace,SFMono-Regular,Menlo,Consolas,"Noto Sans Mono",monospace;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{
+    font-family:var(--font); color:var(--ink); background:var(--paper);
+    font-size:14px; line-height:1.55; -webkit-text-size-adjust:100%;
+  }
+  button{font-family:inherit}
+  input,select,textarea{font-family:inherit;font-size:14px}
+  h1,h2,h3{margin:0;font-weight:700;letter-spacing:.02em}
+  a{color:var(--navy)}
+
+  /* ---- ヘッダ ---- */
+  header.app{
+    position:sticky;top:0;z-index:40;background:var(--ink);color:#fff;
+    padding:10px 14px; display:flex;align-items:center;gap:12px;flex-wrap:wrap;
+    box-shadow:0 2px 10px rgba(0,0,0,.15);
+    padding-top:max(10px,env(safe-area-inset-top));
+  }
+  .brand{display:flex;align-items:center;gap:10px;min-width:max-content}
+  .brand .mark{
+    width:30px;height:22px;border-radius:4px;background:linear-gradient(135deg,#fff,#d8e2e0);
+    position:relative;flex:none;box-shadow:inset 0 0 0 1px rgba(0,0,0,.12)
+  }
+  .brand .mark:before{content:"";position:absolute;left:4px;top:5px;width:10px;height:2px;background:var(--navy);border-radius:2px;box-shadow:0 4px 0 #9fb0ad,0 8px 0 #cdd6d4}
+  .brand h1{font-size:16px}
+  .brand .sub{font-size:11px;color:#aebcc4;font-weight:500;letter-spacing:.06em}
+  .grow{flex:1 1 auto}
+  .stat{font-size:12px;color:#c6d2d8;display:flex;gap:14px;align-items:center;flex-wrap:wrap}
+  .stat b{color:#fff;font-variant-numeric:tabular-nums}
+  .dot{width:7px;height:7px;border-radius:50%;background:#6fbf73;display:inline-block;margin-right:5px;vertical-align:middle}
+  .dot.warn{background:var(--amber)}
+
+  /* ---- ボタン ---- */
+  .btn{
+    appearance:none;border:1px solid var(--line);background:var(--surface);color:var(--ink);
+    padding:8px 12px;border-radius:9px;cursor:pointer;font-size:13px;font-weight:600;
+    display:inline-flex;align-items:center;gap:6px;white-space:nowrap;transition:.12s;
+  }
+  .btn:hover{border-color:#c3cac6;background:#fbfcfb}
+  .btn:active{transform:translateY(1px)}
+  .btn.primary{background:var(--navy);border-color:var(--navy);color:#fff}
+  .btn.primary:hover{background:var(--navy-d)}
+  .btn.ghost{background:transparent;border-color:rgba(255,255,255,.25);color:#fff}
+  .btn.ghost:hover{background:rgba(255,255,255,.1)}
+  .btn.sm{padding:6px 9px;font-size:12px;border-radius:8px}
+  .btn.icon{padding:8px;width:36px;justify-content:center}
+  .btn.danger{color:var(--red);border-color:#e6c9c9}
+  .btn.danger:hover{background:#fbf2f2}
+  .btn:disabled{opacity:.5;cursor:not-allowed}
+  .toolbar{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+
+  /* ---- レイアウト ---- */
+  main{max-width:1400px;margin:0 auto;padding:14px}
+  .panel{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow)}
+
+  /* 検索バー */
+  .searchbar{padding:12px;margin-bottom:12px}
+  .search-row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+  .search-input{flex:1 1 260px;min-width:180px;position:relative}
+  .search-input input{
+    width:100%;padding:10px 12px 10px 34px;border:1px solid var(--line);border-radius:10px;background:#fff
+  }
+  .search-input svg{position:absolute;left:10px;top:50%;transform:translateY(-50%);opacity:.5}
+  .filters{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+  .filters.hidden{display:none}
+  .field{display:flex;flex-direction:column;gap:3px}
+  .field label{font-size:11px;color:var(--muted);font-weight:600;letter-spacing:.03em}
+  .field input,.field select{padding:7px 9px;border:1px solid var(--line);border-radius:8px;background:#fff;min-width:120px}
+  .tagfilter{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-top:8px}
+  .chip{
+    font-size:12px;padding:3px 9px;border-radius:999px;background:var(--chip);border:1px solid var(--line-2);
+    cursor:pointer;color:var(--ink-2);font-weight:600;user-select:none
+  }
+  .chip.active{background:var(--navy);color:#fff;border-color:var(--navy)}
+  .muted{color:var(--muted)}
+
+  /* テーブル */
+  .table-wrap{overflow:auto;border-radius:var(--radius);max-height:calc(100vh - 260px)}
+  table{border-collapse:separate;border-spacing:0;width:100%;min-width:820px;background:#fff}
+  thead th{
+    position:sticky;top:0;z-index:5;background:#f0f2f0;color:var(--ink-2);
+    font-size:12px;text-align:left;padding:9px 10px;border-bottom:1px solid var(--line);
+    cursor:pointer;user-select:none;white-space:nowrap;font-weight:700
+  }
+  thead th .arw{opacity:.35;margin-left:3px;font-size:10px}
+  thead th.sorted{color:var(--navy)}
+  thead th.sorted .arw{opacity:1}
+  thead th.nosort{cursor:default}
+  tbody td{padding:9px 10px;border-bottom:1px solid var(--line-2);vertical-align:top;font-size:13px}
+  tbody tr:hover{background:#f7faf9;cursor:pointer}
+  tbody tr.dup td:first-child{box-shadow:inset 3px 0 0 var(--amber)}
+  .cell-name{font-weight:700}
+  .cell-kana{font-size:11px;color:var(--muted)}
+  .cell-mail a{word-break:break-all}
+  .thumb{width:44px;height:28px;object-fit:cover;border-radius:4px;border:1px solid var(--line);background:#f0f0f0}
+  .tagpill{display:inline-block;font-size:10.5px;padding:1px 7px;border-radius:999px;background:var(--chip);border:1px solid var(--line-2);margin:1px 2px 1px 0;color:var(--ink-2)}
+  .empty{padding:56px 20px;text-align:center;color:var(--muted)}
+  .empty svg{opacity:.35;margin-bottom:10px}
+  .empty h3{color:var(--ink-2);margin-bottom:6px}
+
+  /* 列選択 */
+  .colmenu{position:relative}
+  .colpop{position:absolute;right:0;top:calc(100% + 6px);background:#fff;border:1px solid var(--line);border-radius:10px;box-shadow:var(--shadow);padding:10px;z-index:30;min-width:170px;display:none}
+  .colpop.open{display:block}
+  .colpop label{display:flex;align-items:center;gap:7px;padding:4px 2px;font-size:13px;cursor:pointer}
+
+  /* ---- モーダル ---- */
+  .overlay{position:fixed;inset:0;background:rgba(16,24,32,.5);z-index:100;display:none;align-items:flex-start;justify-content:center;overflow:auto;padding:24px 14px}
+  .overlay.open{display:flex}
+  .modal{background:var(--surface);border-radius:16px;box-shadow:0 20px 60px rgba(0,0,0,.3);width:100%;max-width:760px;margin:auto;overflow:hidden}
+  .modal.wide{max-width:1040px}
+  .modal-head{display:flex;align-items:center;justify-content:space-between;padding:14px 18px;border-bottom:1px solid var(--line);position:sticky;top:0;background:#fff;z-index:2}
+  .modal-head h2{font-size:16px}
+  .modal-body{padding:18px}
+  .modal-foot{display:flex;gap:8px;justify-content:flex-end;padding:14px 18px;border-top:1px solid var(--line);flex-wrap:wrap;position:sticky;bottom:0;background:#fff}
+  .x{border:none;background:transparent;font-size:22px;line-height:1;cursor:pointer;color:var(--muted);padding:4px 8px;border-radius:8px}
+  .x:hover{background:var(--line-2)}
+
+  .form-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:12px 14px}
+  .form-grid .full{grid-column:1/-1}
+  .fg{display:flex;flex-direction:column;gap:4px}
+  .fg label{font-size:12px;color:var(--ink-2);font-weight:600}
+  .fg input,.fg textarea,.fg select{padding:9px 10px;border:1px solid var(--line);border-radius:9px;background:#fff;width:100%}
+  .fg textarea{resize:vertical;min-height:60px}
+  .fg .hint{font-size:11px;color:var(--muted)}
+  .req:after{content:" *";color:var(--red)}
+
+  /* 取り込みウィザード */
+  .imp-stage{display:grid;grid-template-columns:1.3fr 1fr;gap:16px}
+  @media(max-width:820px){.imp-stage{grid-template-columns:1fr}}
+  .canvas-box{background:#2a3540;border-radius:12px;padding:10px;position:relative;overflow:hidden}
+  .canvas-scroll{max-height:60vh;overflow:auto;border-radius:8px}
+  #cropCanvas{display:block;max-width:100%;touch-action:none;cursor:crosshair;border-radius:6px}
+  .canvas-hint{color:#cdd6d4;font-size:12px;margin:8px 2px 2px;line-height:1.5}
+  .pagebar{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin-bottom:8px}
+  .pagebar .btn.ghost{border-color:rgba(255,255,255,.3)}
+  .ocr-status{font-size:12.5px;color:var(--ink-2);background:#f2f6f5;border:1px solid var(--line-2);border-radius:10px;padding:9px 11px;margin-bottom:12px;display:none}
+  .ocr-status.show{display:block}
+  .bar{height:6px;background:#e3e7e5;border-radius:4px;overflow:hidden;margin-top:6px}
+  .bar > i{display:block;height:100%;width:0;background:var(--teal);transition:width .2s}
+  .draft-list{display:flex;flex-direction:column;gap:8px;margin-top:12px;max-height:26vh;overflow:auto}
+  .draft{border:1px solid var(--line);border-radius:10px;padding:8px 10px;display:flex;justify-content:space-between;gap:8px;align-items:center;background:#fbfcfb}
+  .draft b{font-size:13px}
+  .draft small{color:var(--muted)}
+
+  .toast-wrap{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);z-index:200;display:flex;flex-direction:column;gap:8px;align-items:center}
+  .toast{background:var(--ink);color:#fff;padding:10px 16px;border-radius:10px;font-size:13px;box-shadow:0 8px 24px rgba(0,0,0,.25);animation:rise .25s ease}
+  .toast.err{background:var(--red)}
+  .toast.ok{background:#1e6b4f}
+  @keyframes rise{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+
+  .hide{display:none!important}
+  .split{height:1px;background:var(--line-2);margin:14px 0}
+  details.help{margin-top:12px}
+  details.help summary{cursor:pointer;font-weight:600;color:var(--ink-2)}
+  details.help .body{font-size:12.5px;color:var(--ink-2);line-height:1.7;padding:8px 2px}
+  kbd{background:#eef1ef;border:1px solid var(--line);border-bottom-width:2px;border-radius:5px;padding:0 5px;font-size:11px}
+
+  @media(max-width:640px){
+    .brand .sub{display:none}
+    main{padding:10px}
+    .form-grid{grid-template-columns:1fr}
+    .table-wrap{max-height:calc(100vh - 300px)}
+  }
+</style>
+</head>
+<body>
+
+<header class="app">
+  <div class="brand">
+    <div class="mark"></div>
+    <div>
+      <h1>名刺管理ツール</h1>
+      <div class="sub">MEISHI REGISTRY</div>
+    </div>
+  </div>
+  <div class="grow"></div>
+  <div class="stat">
+    <span><span class="dot" id="saveDot"></span><span id="saveState">未保存の変更なし</span></span>
+    <span>登録 <b id="countAll">0</b> 件</span>
+    <span>表示 <b id="countShown">0</b> 件</span>
+  </div>
+  <div class="toolbar">
+    <input type="file" id="fileInput" accept="image/*,application/pdf" multiple hidden>
+    <button class="btn ghost" id="btnImport">＋ 名刺を取り込む</button>
+    <button class="btn ghost" id="btnAdd">手入力で追加</button>
+    <button class="btn ghost" id="btnData">データ ▾</button>
+  </div>
+</header>
+
+<main>
+  <!-- 検索 -->
+  <section class="panel searchbar">
+    <div class="search-row">
+      <div class="search-input">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+        <input id="q" type="search" placeholder="全項目を横断検索（スペース区切りでAND：例「阪急 部長 osaka」）" autocomplete="off">
+      </div>
+      <button class="btn sm" id="btnFilters">絞り込み ▾</button>
+      <div class="colmenu">
+        <button class="btn sm" id="btnCols">表示列 ▾</button>
+        <div class="colpop" id="colPop"></div>
+      </div>
+      <button class="btn sm" id="btnClear">条件クリア</button>
+    </div>
+
+    <div class="filters hidden" id="filterArea">
+      <div class="field"><label>会社名</label><input data-f="company" placeholder="含む"></div>
+      <div class="field"><label>部署</label><input data-f="department" placeholder="含む"></div>
+      <div class="field"><label>役職</label><input data-f="title" placeholder="含む"></div>
+      <div class="field"><label>氏名</label><input data-f="name" placeholder="含む"></div>
+      <div class="field"><label>メール/電話</label><input data-f="contact" placeholder="含む"></div>
+      <div class="field"><label>取込日 以降</label><input type="date" data-f="importFrom"></div>
+      <div class="field"><label>取込日 以前</label><input type="date" data-f="importTo"></div>
+    </div>
+    <div class="tagfilter" id="tagFilter"></div>
+  </section>
+
+  <!-- 一覧 -->
+  <section class="panel">
+    <div class="table-wrap">
+      <table id="tbl">
+        <thead><tr id="theadRow"></tr></thead>
+        <tbody id="tbody"></tbody>
+      </table>
+    </div>
+    <div class="empty hide" id="emptyState">
+      <svg width="46" height="46" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="3" y="6" width="18" height="12" rx="2"/><path d="M7 10h5M7 13h3"/><circle cx="16.5" cy="12" r="2"/></svg>
+      <h3 id="emptyTitle">まだ名刺がありません</h3>
+      <p class="muted" id="emptyMsg">右上の「＋ 名刺を取り込む」から画像・PDFを読み込むか、「手入力で追加」で登録できます。</p>
+    </div>
+  </section>
+
+  <p class="muted" style="font-size:11.5px;margin:10px 2px">
+    データはこの端末のブラウザに自動保存されますが、<b>正式な保存先は「データ ▾ → JSONで保存」で書き出すファイル</b>です。
+    名簿を更新したら都度書き出し、バックアップ／共有／別端末への移行に使ってください。
+  </p>
+</main>
+
+<!-- データメニュー -->
+<div class="overlay" id="dataOverlay">
+  <div class="modal" style="max-width:520px">
+    <div class="modal-head"><h2>データの保存・読み込み</h2><button class="x" data-close>×</button></div>
+    <div class="modal-body">
+      <p class="muted" style="margin-top:0">ツール本体（この HTML）とデータは分離しています。下記でファイルを出し入れしてください。</p>
+      <div style="display:grid;gap:10px">
+        <button class="btn primary" id="dExportJson">💾 JSONで保存（マスタ・推奨）</button>
+        <button class="btn" id="dImportJson">📂 JSONを読み込む</button>
+        <div class="split"></div>
+        <button class="btn" id="dExportXlsx">Excel（.xlsx）で書き出し</button>
+        <button class="btn" id="dExportCsv">CSVで書き出し</button>
+        <button class="btn" id="dImportSheet">Excel / CSV を取り込む（名簿一括登録）</button>
+        <div class="split"></div>
+        <label class="chip" style="cursor:pointer;padding:8px 12px;border-radius:9px"><input type="checkbox" id="jsonWithImg" checked style="margin-right:8px">JSON保存に名刺画像を含める（ファイルが大きくなります）</label>
+        <button class="btn danger" id="dClear">全データを削除</button>
+      </div>
+      <input type="file" id="jsonFileInput" accept=".json,application/json" hidden>
+      <input type="file" id="sheetFileInput" accept=".xlsx,.xls,.csv" hidden>
+      <details class="help">
+        <summary>長期運用のおすすめ手順</summary>
+        <div class="body">
+          1. 更新のたびに「JSONで保存」で <code>名刺データ.json</code> を書き出す。<br>
+          2. そのファイルを社内共有フォルダや GitHub の private リポジトリ等に置いて世代管理。<br>
+          3. 別端末・別ブラウザでは、このHTMLを開いて「JSONを読み込む」で復元。<br>
+          4. Excel/CSV は配布・報告用の出力として活用（読み込みでの一括登録も可）。
+        </div>
+      </details>
+    </div>
+    <div class="modal-foot"><button class="btn" data-close>閉じる</button></div>
+  </div>
+</div>
+
+<!-- 取り込みウィザード -->
+<div class="overlay" id="importOverlay">
+  <div class="modal wide">
+    <div class="modal-head">
+      <h2>名刺の取り込み</h2>
+      <button class="x" data-close-import>×</button>
+    </div>
+    <div class="modal-body">
+      <div class="ocr-status" id="ocrStatus">
+        <span id="ocrMsg">準備中…</span>
+        <div class="bar"><i id="ocrBar"></i></div>
+      </div>
+      <div class="imp-stage">
+        <div>
+          <div class="pagebar" id="pageBar"></div>
+          <div class="canvas-box">
+            <div class="canvas-scroll">
+              <canvas id="cropCanvas"></canvas>
+            </div>
+            <div class="canvas-hint">
+              画像の上を<b>ドラッグして名刺1枚を四角で囲み</b>、「この範囲を読み取る」を押してください。複数名刺は繰り返し囲めます。<br>
+              うまく検出できない場合も、読み取り後の編集画面で自由に修正できます。
+            </div>
+          </div>
+          <div class="toolbar" style="margin-top:10px">
+            <button class="btn primary" id="btnOcrCrop" disabled>この範囲を読み取る</button>
+            <button class="btn" id="btnOcrWhole">画像全体を1枚として読み取る</button>
+            <button class="btn sm" id="btnClearSel">選択解除</button>
+            <span class="muted" id="ocrEngineNote" style="font-size:11px">※初回はOCRエンジンの読込に少し時間がかかります</span>
+          </div>
+        </div>
+        <div>
+          <h3 style="font-size:13px;color:var(--ink-2);margin-bottom:8px">読み取り済みの下書き</h3>
+          <p class="muted" id="draftEmpty" style="font-size:12.5px">まだありません。左で範囲を読み取ると、ここに追加され、まとめて登録できます。</p>
+          <div class="draft-list" id="draftList"></div>
+        </div>
+      </div>
+    </div>
+    <div class="modal-foot">
+      <span class="muted" id="draftCount" style="margin-right:auto;align-self:center"></span>
+      <button class="btn" data-close-import>キャンセル</button>
+      <button class="btn primary" id="btnCommitDrafts" disabled>下書きをまとめて登録</button>
+    </div>
+  </div>
+</div>
+
+<!-- 編集モーダル -->
+<div class="overlay" id="editOverlay">
+  <div class="modal">
+    <div class="modal-head">
+      <h2 id="editTitle">名刺を編集</h2>
+      <button class="x" data-close-edit>×</button>
+    </div>
+    <div class="modal-body">
+      <div id="editImgWrap" style="margin-bottom:14px;text-align:center"></div>
+      <div class="form-grid" id="editForm">
+        <div class="fg"><label class="req">氏名</label><input data-k="name"></div>
+        <div class="fg"><label>ふりがな</label><input data-k="kana" placeholder="ソートに使用"></div>
+        <div class="fg"><label>会社名</label><input data-k="company"></div>
+        <div class="fg"><label>部署</label><input data-k="department"></div>
+        <div class="fg"><label>役職</label><input data-k="title"></div>
+        <div class="fg"><label>メールアドレス</label><input data-k="email" inputmode="email"></div>
+        <div class="fg"><label>電話番号</label><input data-k="phone" inputmode="tel"></div>
+        <div class="fg"><label>携帯電話</label><input data-k="mobile" inputmode="tel"></div>
+        <div class="fg"><label>FAX</label><input data-k="fax" inputmode="tel"></div>
+        <div class="fg"><label>郵便番号</label><input data-k="postal" inputmode="numeric"></div>
+        <div class="fg full"><label>住所</label><input data-k="address"></div>
+        <div class="fg full"><label>Web / URL</label><input data-k="website" inputmode="url"></div>
+        <div class="fg"><label>取込日</label><input type="date" data-k="importDate"></div>
+        <div class="fg"><label>名刺交換日</label><input type="date" data-k="exchangeDate"></div>
+        <div class="fg full"><label>タグ（カンマ区切り）</label><input data-k="tags" placeholder="例：協力会社, IC, 発注先"></div>
+        <div class="fg full"><label>メモ</label><textarea data-k="notes"></textarea></div>
+      </div>
+      <div id="dupWarn" class="hide" style="margin-top:12px;font-size:12.5px;color:var(--amber);background:#fdf6ea;border:1px solid #f0e0c0;padding:9px 11px;border-radius:9px"></div>
+    </div>
+    <div class="modal-foot">
+      <button class="btn danger" id="btnDelete" style="margin-right:auto">削除</button>
+      <button class="btn" data-close-edit>キャンセル</button>
+      <button class="btn primary" id="btnSaveEdit">保存</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast-wrap" id="toastWrap"></div>
+
+<script>
+/* ============================================================
+   名刺管理ツール  ―  単一HTML / オフライン動作 / データ分離
+   外部ライブラリ（OCR・PDF・Excel）はブラウザ側で必要時のみ読込
+   ============================================================ */
+"use strict";
+
+const CDN = {
+  pdf:    "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js",
+  pdfWorker:"https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js",
+  tesseract:"https://cdn.jsdelivr.net/npm/tesseract.js@5.1.0/dist/tesseract.min.js",
+  xlsx:   "https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"
+};
+const STORE_KEY = "meishi_registry_v1";
+
+/* ---- 列定義 ---- */
+const COLUMNS = [
+  {k:"image",     label:"名刺",   sortable:false, defaultOn:true},
+  {k:"name",      label:"氏名",   sortable:true,  defaultOn:true},
+  {k:"company",   label:"会社名", sortable:true,  defaultOn:true},
+  {k:"department",label:"部署",   sortable:true,  defaultOn:true},
+  {k:"title",     label:"役職",   sortable:true,  defaultOn:true},
+  {k:"email",     label:"メール", sortable:true,  defaultOn:true},
+  {k:"phone",     label:"電話",   sortable:true,  defaultOn:true},
+  {k:"mobile",    label:"携帯",   sortable:true,  defaultOn:false},
+  {k:"fax",       label:"FAX",   sortable:true,  defaultOn:false},
+  {k:"address",   label:"住所",   sortable:true,  defaultOn:false},
+  {k:"website",   label:"Web",   sortable:true,  defaultOn:false},
+  {k:"tags",      label:"タグ",   sortable:true,  defaultOn:true},
+  {k:"importDate",label:"取込日", sortable:true,  defaultOn:true},
+  {k:"exchangeDate",label:"交換日",sortable:true, defaultOn:false},
+  {k:"notes",     label:"メモ",   sortable:false, defaultOn:false},
+  {k:"updatedAt", label:"更新",   sortable:true,  defaultOn:false}
+];
+const FIELDS_FOR_EXPORT = ["name","kana","company","department","title","email","phone","mobile","fax","postal","address","website","tags","importDate","exchangeDate","notes","createdAt","updatedAt","id"];
+
+/* ---- 状態 ---- */
+let state = {
+  cards: [],
+  q: "",
+  filters: {},
+  activeTags: new Set(),
+  sortKey: "updatedAt",
+  sortDir: "desc",
+  visibleCols: new Set(COLUMNS.filter(c=>c.defaultOn).map(c=>c.k)),
+  dirty: false
+};
+
+/* ---- ユーティリティ ---- */
+const $  = (s,el=document)=>el.querySelector(s);
+const $$ = (s,el=document)=>[...el.querySelectorAll(s)];
+const uid = ()=> (Date.now().toString(36)+Math.random().toString(36).slice(2,8));
+const todayISO = ()=> new Date().toISOString().slice(0,10);
+const nowISO = ()=> new Date().toISOString();
+const esc = s => (s==null?"":String(s)).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+function toast(msg,type=""){ const w=$("#toastWrap");const t=document.createElement("div");t.className="toast "+type;t.textContent=msg;w.appendChild(t);setTimeout(()=>{t.style.opacity="0";t.style.transition=".3s";setTimeout(()=>t.remove(),300)},2600); }
+
+let _scriptCache={};
+function loadScript(url){
+  if(_scriptCache[url]) return _scriptCache[url];
+  _scriptCache[url]=new Promise((res,rej)=>{
+    const s=document.createElement("script");s.src=url;s.async=true;
+    s.onload=()=>res();s.onerror=()=>rej(new Error("読み込み失敗: "+url));
+    document.head.appendChild(s);
+  });
+  return _scriptCache[url];
+}
+
+/* ============================================================
+   永続化（localStorage は作業用の自動保存 / JSONが正式マスタ）
+   ============================================================ */
+function persist(){
+  try{
+    localStorage.setItem(STORE_KEY, JSON.stringify({cards:state.cards, cols:[...state.visibleCols]}));
+  }catch(e){ /* 容量超過やプライベートモード時は黙って無視（JSON保存が正） */ }
+}
+function loadLocal(){
+  try{
+    const raw=localStorage.getItem(STORE_KEY);
+    if(!raw) return;
+    const o=JSON.parse(raw);
+    if(Array.isArray(o.cards)) state.cards=o.cards.map(normalizeCard);
+    if(Array.isArray(o.cols)&&o.cols.length) state.visibleCols=new Set(o.cols);
+  }catch(e){}
+}
+function markDirty(d=true){
+  state.dirty=d;
+  $("#saveDot").className="dot"+(d?" warn":"");
+  $("#saveState").textContent = d ? "未保存（JSONに書き出し推奨）" : "端末に自動保存済み";
+}
+
+/* ---- カード正規化 ---- */
+function normalizeCard(c={}){
+  return {
+    id:c.id||uid(),
+    name:c.name||"", kana:c.kana||"",
+    company:c.company||"", department:c.department||"", title:c.title||"",
+    email:c.email||"", phone:c.phone||"", mobile:c.mobile||"", fax:c.fax||"",
+    postal:c.postal||"", address:c.address||"", website:c.website||"",
+    tags:Array.isArray(c.tags)?c.tags:(c.tags?String(c.tags).split(/[,、]/).map(s=>s.trim()).filter(Boolean):[]),
+    notes:c.notes||"",
+    importDate:c.importDate||todayISO(), exchangeDate:c.exchangeDate||"",
+    image:c.image||null,
+    createdAt:c.createdAt||nowISO(), updatedAt:c.updatedAt||nowISO()
+  };
+}
+
+/* ============================================================
+   OCRテキスト → 項目推定
+   ============================================================ */
+function parseCardText(text){
+  const out={name:"",kana:"",company:"",department:"",title:"",email:"",phone:"",mobile:"",fax:"",postal:"",address:"",website:""};
+  const rawLines=text.split(/\r?\n/).map(l=>l.replace(/\s+/g," ").trim()).filter(l=>l.length>0);
+  const flat=rawLines.join(" ");
+
+  // メール
+  const em=flat.match(/[A-Za-z0-9._%+\-]+@[A-Za-z0-9.\-]+\.[A-Za-z]{2,}/);
+  if(em) out.email=em[0];
+  // URL
+  const url=flat.match(/https?:\/\/[^\s]+/i) || flat.match(/\bwww\.[^\s]+/i);
+  if(url) out.website=url[0].replace(/[、,。]$/,"");
+  // 郵便番号
+  const zip=flat.match(/〒?\s*(\d{3})[\-ー－]?(\d{4})/);
+  if(zip) out.postal=zip[1]+"-"+zip[2];
+
+  // 電話系
+  const telLines=[];
+  const numRe=/(?:\+?81[\-\s]?)?0\d{1,3}[\-\s(]?\d{1,4}[\-\s)]?\d{3,4}/g;
+  rawLines.forEach(l=>{
+    const nums=l.match(numRe);
+    if(!nums) return;
+    const isFax=/fax|ＦＡＸ|Ｆａｘ/i.test(l);
+    nums.forEach(n=>{
+      const norm=n.replace(/[()（）]/g,"").replace(/\s/g,"").replace(/[‐―ー－]/g,"-");
+      const digits=norm.replace(/\D/g,"");
+      if(/^(090|080|070)/.test(digits) && !isFax){ if(!out.mobile) out.mobile=norm; }
+      else if(isFax){ if(!out.fax) out.fax=norm; }
+      else { telLines.push(norm); }
+    });
+  });
+  if(telLines.length && !out.phone) out.phone=telLines[0];
+  if(telLines.length>1 && !out.fax) out.fax=telLines[1];
+
+  // 会社
+  const compRe=/(株式会社|有限会社|合同会社|合資会社|合名会社|（株）|\(株\)|（有）|\(有\)|独立行政法人|一般社団法人|公益財団法人|Co\.,?|Inc\.?|Corp(?:oration)?\.?|Ltd\.?|Company)/;
+  const compLine=rawLines.find(l=>compRe.test(l));
+  if(compLine) out.company=compLine;
+
+  // 部署
+  const deptRe=/(事業本部|事業部|本部|支社|支店|営業所|営業部|事業所|工場|部$|課$|室$|センター|グループ|係$|Div\.|Department|Section)/;
+  const deptLine=rawLines.find(l=>l!==compLine && deptRe.test(l) && l.length<=24);
+  if(deptLine) out.department=deptLine;
+
+  // 役職
+  const titleRe=/(代表取締役社長|代表取締役|取締役会長|取締役|会長|社長|副社長|専務|常務|本部長|部長|次長|課長|係長|主幹|主任|主事|担当課長|担当|所長|支店長|支社長|マネージャー|リーダー|参与|顧問|President|Director|Manager|Chief|CEO|CTO|COO)/;
+  const titleLine=rawLines.find(l=>titleRe.test(l) && l.length<=20);
+  if(titleLine){ const m=titleLine.match(titleRe); out.title = m? m[0] : titleLine; }
+
+  // 住所
+  const addrLine=rawLines.find(l=>/(都|道|府|県).{0,12}(市|区|郡|町|村)/.test(l) || /(丁目|番地|番|号)/.test(l));
+  if(addrLine) out.address=addrLine.replace(/〒?\s*\d{3}[\-ー－]?\d{4}\s*/,"").trim();
+
+  // ふりがな（ローマ字/かな行の推定）
+  const kanaLine=rawLines.find(l=>/^[ぁ-んァ-ヶ　\s]{3,20}$/.test(l));
+  if(kanaLine) out.kana=kanaLine.replace(/\s/g,"");
+  else{
+    const romaLine=rawLines.find(l=>/^[A-Za-z][A-Za-z\.\s]{3,30}$/.test(l) && !/@|www|http/.test(l));
+    if(romaLine) out.kana=romaLine.trim();
+  }
+
+  // 氏名：他項目に該当しない、漢字/かな中心の短い行を候補に
+  const used=new Set([compLine,deptLine,titleLine,addrLine,kanaLine]);
+  const nameCand=rawLines.filter(l=>!used.has(l))
+    .filter(l=>!/@|www|http|〒|\d{3}[\-ー－]?\d{4}|tel|fax/i.test(l))
+    .filter(l=>!numRe.test(l))
+    .filter(l=>/[一-龠々ぁ-んァ-ヶ]/.test(l))
+    .filter(l=>l.replace(/\s/g,"").length>=2 && l.replace(/\s/g,"").length<=12);
+  if(nameCand.length){
+    nameCand.sort((a,b)=>a.replace(/\s/g,"").length-b.replace(/\s/g,"").length);
+    // 役職を含む短行の直近など優先はせず、最短の氏名らしい行を採用
+    out.name=nameCand[0].trim();
+  }
+  return out;
+}
+
+/* ============================================================
+   取り込みウィザード（画像/PDF → 範囲選択 → OCR → 下書き）
+   ============================================================ */
+const imp = {
+  pages:[],        // {canvas} 各ページ画像
+  pageIdx:0,
+  drafts:[],
+  sel:null,        // {x,y,w,h} in canvas coords
+  worker:null,
+  scale:1
+};
+
+function openImport(){ $("#importOverlay").classList.add("open"); }
+function closeImport(){
+  $("#importOverlay").classList.remove("open");
+  imp.pages=[];imp.drafts=[];imp.sel=null;imp.pageIdx=0;
+  $("#draftList").innerHTML="";$("#draftEmpty").classList.remove("hide");
+  updateDraftUI(); setOcrStatus(false);
+}
+
+async function handleFiles(files){
+  openImport();
+  imp.pages=[]; imp.pageIdx=0;
+  setOcrStatus(true,"ファイルを読み込み中…",8);
+  for(const f of files){
+    try{
+      if(f.type==="application/pdf" || /\.pdf$/i.test(f.name)){
+        await addPdfPages(f);
+      }else if(f.type.startsWith("image/")){
+        await addImagePage(f);
+      }
+    }catch(e){ toast("読込エラー: "+f.name,"err"); console.error(e); }
+  }
+  setOcrStatus(false);
+  if(imp.pages.length===0){ toast("画像/PDFを読み込めませんでした","err"); return; }
+  renderPageBar(); drawPage();
+}
+
+function fileToImage(file){
+  return new Promise((res,rej)=>{
+    const img=new Image();
+    const u=URL.createObjectURL(file);
+    img.onload=()=>{URL.revokeObjectURL(u);res(img);};
+    img.onerror=()=>{URL.revokeObjectURL(u);rej(new Error("image"));};
+    img.src=u;
+  });
+}
+async function addImagePage(file){
+  const img=await fileToImage(file);
+  const max=1600, sc=Math.min(1, max/Math.max(img.width,img.height));
+  const cv=document.createElement("canvas");
+  cv.width=Math.round(img.width*sc); cv.height=Math.round(img.height*sc);
+  cv.getContext("2d").drawImage(img,0,0,cv.width,cv.height);
+  imp.pages.push({canvas:cv,label:file.name.slice(0,14)});
+}
+async function addPdfPages(file){
+  await loadScript(CDN.pdf);
+  window.pdfjsLib.GlobalWorkerOptions.workerSrc=CDN.pdfWorker;
+  const buf=await file.arrayBuffer();
+  const pdf=await window.pdfjsLib.getDocument({data:buf}).promise;
+  for(let p=1;p<=pdf.numPages;p++){
+    const page=await pdf.getPage(p);
+    const vp0=page.getViewport({scale:1});
+    const scale=Math.min(2.2, 1600/Math.max(vp0.width,vp0.height));
+    const vp=page.getViewport({scale});
+    const cv=document.createElement("canvas");
+    cv.width=Math.round(vp.width); cv.height=Math.round(vp.height);
+    await page.render({canvasContext:cv.getContext("2d"),viewport:vp}).promise;
+    imp.pages.push({canvas:cv,label:"PDF p"+p});
+  }
+}
+
+function renderPageBar(){
+  const bar=$("#pageBar"); bar.innerHTML="";
+  if(imp.pages.length<=1){ bar.classList.add("hide"); return; }
+  bar.classList.remove("hide");
+  const prev=document.createElement("button");prev.className="btn ghost sm";prev.textContent="‹ 前";
+  prev.onclick=()=>{imp.pageIdx=Math.max(0,imp.pageIdx-1);drawPage();updatePageLabel();};
+  const next=document.createElement("button");next.className="btn ghost sm";next.textContent="次 ›";
+  next.onclick=()=>{imp.pageIdx=Math.min(imp.pages.length-1,imp.pageIdx+1);drawPage();updatePageLabel();};
+  const lbl=document.createElement("span");lbl.id="pageLbl";lbl.style.color="#cdd6d4";lbl.style.fontSize="12px";
+  bar.append(prev,lbl,next); updatePageLabel();
+}
+function updatePageLabel(){ const l=$("#pageLbl"); if(l) l.textContent=` ${imp.pageIdx+1} / ${imp.pages.length} 枚目 `; }
+
+const canvas=$("#cropCanvas"), ctx=canvas.getContext("2d");
+function drawPage(){
+  const pg=imp.pages[imp.pageIdx]; if(!pg) return;
+  const src=pg.canvas;
+  const maxW=Math.min(760, window.innerWidth-80);
+  imp.scale=Math.min(1, maxW/src.width);
+  canvas.width=Math.round(src.width*imp.scale);
+  canvas.height=Math.round(src.height*imp.scale);
+  ctx.drawImage(src,0,0,canvas.width,canvas.height);
+  imp.sel=null; $("#btnOcrCrop").disabled=true;
+}
+function redrawWithSel(){
+  drawPageBase();
+  if(imp.sel){
+    ctx.save();
+    ctx.strokeStyle="#2a8f8a";ctx.lineWidth=2;ctx.setLineDash([6,4]);
+    ctx.strokeRect(imp.sel.x,imp.sel.y,imp.sel.w,imp.sel.h);
+    ctx.fillStyle="rgba(42,143,138,.12)";ctx.fillRect(imp.sel.x,imp.sel.y,imp.sel.w,imp.sel.h);
+    ctx.restore();
+  }
+}
+function drawPageBase(){
+  const pg=imp.pages[imp.pageIdx]; if(!pg) return;
+  ctx.drawImage(pg.canvas,0,0,canvas.width,canvas.height);
+}
+
+/* 範囲ドラッグ（マウス＋タッチ） */
+let dragging=false,sx=0,sy=0;
+function ptFromEvent(e){
+  const r=canvas.getBoundingClientRect();
+  const t=e.touches?e.touches[0]:e;
+  return {x:(t.clientX-r.left)*(canvas.width/r.width), y:(t.clientY-r.top)*(canvas.height/r.height)};
+}
+function startDrag(e){ if(!imp.pages.length)return; e.preventDefault(); dragging=true; const p=ptFromEvent(e); sx=p.x;sy=p.y; imp.sel={x:sx,y:sy,w:0,h:0}; }
+function moveDrag(e){ if(!dragging)return; e.preventDefault(); const p=ptFromEvent(e); imp.sel={x:Math.min(sx,p.x),y:Math.min(sy,p.y),w:Math.abs(p.x-sx),h:Math.abs(p.y-sy)}; redrawWithSel(); }
+function endDrag(e){ if(!dragging)return; dragging=false; if(imp.sel && imp.sel.w>16 && imp.sel.h>16){ $("#btnOcrCrop").disabled=false; } else { imp.sel=null; drawPageBase(); $("#btnOcrCrop").disabled=true; } }
+canvas.addEventListener("mousedown",startDrag);
+canvas.addEventListener("mousemove",moveDrag);
+window.addEventListener("mouseup",endDrag);
+canvas.addEventListener("touchstart",startDrag,{passive:false});
+canvas.addEventListener("touchmove",moveDrag,{passive:false});
+canvas.addEventListener("touchend",endDrag);
+
+/* 選択範囲を元画像座標で切り出し */
+function cropCanvas(sel){
+  const pg=imp.pages[imp.pageIdx];
+  const s=1/imp.scale;
+  const cv=document.createElement("canvas");
+  cv.width=Math.round(sel.w*s); cv.height=Math.round(sel.h*s);
+  cv.getContext("2d").drawImage(pg.canvas, Math.round(sel.x*s),Math.round(sel.y*s),cv.width,cv.height, 0,0,cv.width,cv.height);
+  return cv;
+}
+function thumbFromCanvas(src,maxW=420){
+  const sc=Math.min(1,maxW/src.width);
+  const cv=document.createElement("canvas");
+  cv.width=Math.round(src.width*sc); cv.height=Math.round(src.height*sc);
+  cv.getContext("2d").drawImage(src,0,0,cv.width,cv.height);
+  return cv.toDataURL("image/jpeg",0.62);
+}
+
+/* OCR実行 */
+async function ensureWorker(){
+  if(imp.worker) return imp.worker;
+  await loadScript(CDN.tesseract);
+  setOcrStatus(true,"OCRエンジンを準備中…（初回のみ数十秒）",15);
+  imp.worker=await window.Tesseract.createWorker(["jpn","eng"],1,{
+    logger:m=>{ if(m.status==="recognizing text"){ setOcrStatus(true,"文字を認識中…",30+Math.round(m.progress*65)); } }
+  });
+  return imp.worker;
+}
+async function runOcr(srcCanvas){
+  try{
+    const w=await ensureWorker();
+    setOcrStatus(true,"文字を認識中…",30);
+    // 認識用に拡大＋グレースケール化
+    const up=document.createElement("canvas");
+    const s=Math.min(2.4, 1200/srcCanvas.width);
+    up.width=Math.round(srcCanvas.width*s); up.height=Math.round(srcCanvas.height*s);
+    const g=up.getContext("2d"); g.drawImage(srcCanvas,0,0,up.width,up.height);
+    const {data}=await w.recognize(up);
+    setOcrStatus(false);
+    return data.text||"";
+  }catch(e){
+    setOcrStatus(false);
+    toast("OCRに失敗しました。オフラインの可能性があります。手入力で登録できます。","err");
+    console.error(e);
+    return "";
+  }
+}
+function setOcrStatus(show,msg,pct){
+  const box=$("#ocrStatus");
+  if(!show){box.classList.remove("show");return;}
+  box.classList.add("show");
+  if(msg) $("#ocrMsg").textContent=msg;
+  if(pct!=null) $("#ocrBar").style.width=Math.min(100,pct)+"%";
+}
+
+async function ocrRegion(srcCanvas){
+  const text=await runOcr(srcCanvas);
+  const parsed=parseCardText(text);
+  parsed.image=thumbFromCanvas(srcCanvas);
+  parsed.importDate=todayISO();
+  parsed._raw=text;
+  imp.drafts.push(parsed);
+  updateDraftUI();
+  if(!parsed.name && !parsed.company){
+    toast("項目を自動抽出できませんでした。下書きを開いて手修正してください。");
+  }else{
+    toast("読み取りました：右の下書きに追加","ok");
+  }
+}
+
+function updateDraftUI(){
+  const list=$("#draftList");
+  list.innerHTML="";
+  $("#draftEmpty").classList.toggle("hide", imp.drafts.length>0);
+  imp.drafts.forEach((d,i)=>{
+    const el=document.createElement("div");el.className="draft";
+    el.innerHTML=`<div style="min-width:0">
+        <b>${esc(d.name||"（氏名未取得）")}</b>
+        <small style="display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc([d.company,d.department].filter(Boolean).join(" / ")||"—")}</small>
+      </div>
+      <div style="display:flex;gap:4px;flex:none">
+        <button class="btn sm" data-edit="${i}">編集</button>
+        <button class="btn sm danger" data-del="${i}">削除</button>
+      </div>`;
+    list.appendChild(el);
+  });
+  $("#draftCount").textContent = imp.drafts.length? `${imp.drafts.length} 件の下書き` : "";
+  $("#btnCommitDrafts").disabled = imp.drafts.length===0;
+}
+$("#draftList").addEventListener("click",e=>{
+  const ed=e.target.closest("[data-edit]"), dl=e.target.closest("[data-del]");
+  if(ed){ const i=+ed.dataset.edit; openDraftEditor(i); }
+  if(dl){ const i=+dl.dataset.del; imp.drafts.splice(i,1); updateDraftUI(); }
+});
+function openDraftEditor(i){
+  openEdit(imp.drafts[i], {draftIndex:i});
+}
+
+$("#btnOcrCrop").onclick=async()=>{
+  if(!imp.sel) return;
+  const cv=cropCanvas(imp.sel);
+  await ocrRegion(cv);
+  imp.sel=null; drawPageBase(); $("#btnOcrCrop").disabled=true;
+};
+$("#btnOcrWhole").onclick=async()=>{
+  const pg=imp.pages[imp.pageIdx]; if(!pg) return;
+  await ocrRegion(pg.canvas);
+};
+$("#btnClearSel").onclick=()=>{ imp.sel=null; drawPageBase(); $("#btnOcrCrop").disabled=true; };
+$("#btnCommitDrafts").onclick=()=>{
+  let n=0;
+  imp.drafts.forEach(d=>{
+    const c=normalizeCard({
+      name:d.name,kana:d.kana,company:d.company,department:d.department,title:d.title,
+      email:d.email,phone:d.phone,mobile:d.mobile,fax:d.fax,postal:d.postal,address:d.address,
+      website:d.website,importDate:d.importDate,image:d.image
+    });
+    state.cards.push(c); n++;
+  });
+  imp.drafts=[]; updateDraftUI();
+  afterChange(); closeImport();
+  toast(`${n} 件を登録しました`,"ok");
+};
+
+/* ============================================================
+   編集モーダル
+   ============================================================ */
+let editCtx=null; // {id} 既存 or {draftIndex} 下書き or null 新規
+function openEdit(card, ctx=null){
+  editCtx=ctx||{};
+  const c=normalizeCard(card||{});
+  $("#editTitle").textContent = ctx&&ctx.id ? "名刺を編集" : (ctx&&ctx.draftIndex!=null? "下書きを編集" : "名刺を追加");
+  $$("#editForm [data-k]").forEach(inp=>{
+    const k=inp.dataset.k;
+    inp.value = k==="tags" ? (c.tags||[]).join(", ") : (c[k]||"");
+  });
+  const wrap=$("#editImgWrap");
+  wrap.innerHTML = c.image ? `<img src="${c.image}" style="max-width:100%;max-height:150px;border-radius:8px;border:1px solid var(--line)">` : "";
+  $("#btnDelete").style.display = ctx&&ctx.id ? "" : "none";
+  editCtx._img = c.image||null;
+  checkDupLive(c);
+  $("#editOverlay").classList.add("open");
+  setTimeout(()=>$('#editForm [data-k="name"]').focus(),50);
+}
+function readEditForm(){
+  const o={};
+  $$("#editForm [data-k]").forEach(inp=>{
+    const k=inp.dataset.k;
+    o[k]= k==="tags" ? inp.value.split(/[,、]/).map(s=>s.trim()).filter(Boolean) : inp.value.trim();
+  });
+  o.image = editCtx? editCtx._img : null;
+  return o;
+}
+function checkDupLive(c){
+  const w=$("#dupWarn");
+  const others=state.cards.filter(x=> !(editCtx&&editCtx.id)|| x.id!==editCtx.id);
+  const hit=others.find(x=>
+    (c.email && x.email && x.email.toLowerCase()===c.email.toLowerCase()) ||
+    (c.name && c.company && x.name===c.name && x.company===c.company)
+  );
+  if(hit){ w.classList.remove("hide"); w.textContent=`⚠ 同一の可能性がある既存データがあります：${hit.name||"—"}（${hit.company||"—"}）`; }
+  else w.classList.add("hide");
+}
+$("#editForm").addEventListener("input",()=>{ checkDupLive(readEditForm()); });
+
+$("#btnSaveEdit").onclick=()=>{
+  const data=readEditForm();
+  if(!data.name && !data.company && !data.email){ toast("氏名・会社・メールのいずれかは入力してください","err"); return; }
+  if(editCtx && editCtx.id){
+    const idx=state.cards.findIndex(c=>c.id===editCtx.id);
+    if(idx>=0){ const cur=state.cards[idx]; state.cards[idx]=normalizeCard({...cur,...data,updatedAt:nowISO()}); }
+    afterChange();
+  }else if(editCtx && editCtx.draftIndex!=null){
+    imp.drafts[editCtx.draftIndex]={...imp.drafts[editCtx.draftIndex],...data,image:data.image};
+    updateDraftUI();
+  }else{
+    state.cards.push(normalizeCard(data)); afterChange();
+  }
+  closeEdit(); toast("保存しました","ok");
+};
+$("#btnDelete").onclick=()=>{
+  if(!editCtx||!editCtx.id)return;
+  if(!confirm("この名刺を削除しますか？")) return;
+  state.cards=state.cards.filter(c=>c.id!==editCtx.id);
+  afterChange(); closeEdit(); toast("削除しました");
+};
+function closeEdit(){ $("#editOverlay").classList.remove("open"); editCtx=null; }
+
+/* ============================================================
+   検索・ソート・描画
+   ============================================================ */
+function getFiltered(){
+  const q=state.q.trim().toLowerCase();
+  const terms=q?q.split(/\s+/):[];
+  const f=state.filters;
+  const tags=state.activeTags;
+
+  let rows=state.cards.filter(c=>{
+    // タグ（AND）
+    for(const t of tags){ if(!c.tags.includes(t)) return false; }
+    // 項目別
+    if(f.company && !contains(c.company,f.company)) return false;
+    if(f.department && !contains(c.department,f.department)) return false;
+    if(f.title && !contains(c.title,f.title)) return false;
+    if(f.name && !(contains(c.name,f.name)||contains(c.kana,f.name))) return false;
+    if(f.contact && !(contains(c.email,f.contact)||contains(c.phone,f.contact)||contains(c.mobile,f.contact)||contains(c.fax,f.contact))) return false;
+    if(f.importFrom && c.importDate && c.importDate < f.importFrom) return false;
+    if(f.importTo && c.importDate && c.importDate > f.importTo) return false;
+    // 全文AND
+    if(terms.length){
+      const blob=[c.name,c.kana,c.company,c.department,c.title,c.email,c.phone,c.mobile,c.fax,c.postal,c.address,c.website,c.notes,(c.tags||[]).join(" "),c.importDate,c.exchangeDate].join(" ").toLowerCase();
+      for(const t of terms){ if(!blob.includes(t)) return false; }
+    }
+    return true;
+  });
+
+  // ソート
+  const k=state.sortKey, dir=state.sortDir==="asc"?1:-1;
+  const collator=new Intl.Collator("ja",{numeric:true,sensitivity:"base"});
+  rows.sort((a,b)=>{
+    let av,bv;
+    if(k==="name"){ av=a.kana||a.name; bv=b.kana||b.name; }
+    else if(k==="company"){ av=a.company; bv=b.company; }
+    else { av=a[k]; bv=b[k]; }
+    av=av==null?"":(Array.isArray(av)?av.join(","):String(av));
+    bv=bv==null?"":(Array.isArray(bv)?bv.join(","):String(bv));
+    if(av===""&&bv!=="")return 1; if(bv===""&&av!=="")return -1;
+    return collator.compare(av,bv)*dir;
+  });
+  return rows;
+}
+function contains(v,q){ return (v||"").toLowerCase().includes(String(q).toLowerCase()); }
+
+function render(){
+  const rows=getFiltered();
+  $("#countAll").textContent=state.cards.length;
+  $("#countShown").textContent=rows.length;
+
+  // ヘッダ
+  const cols=COLUMNS.filter(c=>state.visibleCols.has(c.k));
+  const thr=$("#theadRow");
+  thr.innerHTML=cols.map(col=>{
+    const sorted = col.sortable && state.sortKey===col.k;
+    const arw = !col.sortable? "" : `<span class="arw">${sorted?(state.sortDir==="asc"?"▲":"▼"):"⇅"}</span>`;
+    return `<th data-col="${col.k}" class="${col.sortable?'':'nosort'} ${sorted?'sorted':''}">${esc(col.label)}${arw}</th>`;
+  }).join("")+`<th class="nosort" style="width:60px"></th>`;
+
+  // 本体
+  const tb=$("#tbody");
+  if(rows.length===0){
+    tb.innerHTML="";
+    $("#emptyState").classList.remove("hide");
+    if(state.cards.length>0){ $("#emptyTitle").textContent="条件に一致する名刺がありません"; $("#emptyMsg").textContent="検索語やフィルタを見直してください。"; }
+  }else{
+    $("#emptyState").classList.add("hide");
+    const dupKey=buildDupIndex();
+    tb.innerHTML=rows.map(c=>{
+      const isDup = dupKey.get(dupSig(c))>1;
+      const tds=cols.map(col=>`<td>${cellHTML(c,col.k)}</td>`).join("");
+      return `<tr data-id="${c.id}" class="${isDup?'dup':''}">${tds}<td><button class="btn sm" data-open="${c.id}">開く</button></td></tr>`;
+    }).join("");
+  }
+  renderTagFilter();
+  renderColMenu();
+}
+
+function cellHTML(c,k){
+  switch(k){
+    case "image": return c.image? `<img class="thumb" src="${c.image}" alt="">` : `<div class="thumb" style="display:flex;align-items:center;justify-content:center;color:#bbb;font-size:16px">—</div>`;
+    case "name": return `<div class="cell-name">${esc(c.name||"—")}</div>${c.kana?`<div class="cell-kana">${esc(c.kana)}</div>`:""}`;
+    case "email": return c.email? `<span class="cell-mail"><a href="mailto:${esc(c.email)}" onclick="event.stopPropagation()">${esc(c.email)}</a></span>`:"";
+    case "phone": return esc(c.phone||"");
+    case "website": return c.website? `<a href="${esc(c.website.startsWith('http')?c.website:'http://'+c.website)}" target="_blank" rel="noopener" onclick="event.stopPropagation()">リンク</a>`:"";
+    case "tags": return (c.tags||[]).map(t=>`<span class="tagpill">${esc(t)}</span>`).join("");
+    case "notes": return `<span title="${esc(c.notes)}">${esc((c.notes||"").slice(0,24))}${(c.notes||"").length>24?"…":""}</span>`;
+    case "updatedAt": return esc((c.updatedAt||"").slice(0,10));
+    default: return esc(c[k]||"");
+  }
+}
+function dupSig(c){ return (c.email? "e:"+c.email.toLowerCase() : "n:"+(c.name||"")+"|"+(c.company||"")); }
+function buildDupIndex(){ const m=new Map(); state.cards.forEach(c=>{ const s=dupSig(c); m.set(s,(m.get(s)||0)+1); }); return m; }
+
+/* タグフィルタ */
+function renderTagFilter(){
+  const all=new Map();
+  state.cards.forEach(c=>c.tags.forEach(t=>all.set(t,(all.get(t)||0)+1)));
+  const box=$("#tagFilter");
+  if(all.size===0){ box.innerHTML=""; return; }
+  const tags=[...all.keys()].sort((a,b)=>a.localeCompare(b,"ja"));
+  box.innerHTML=`<span class="muted" style="font-size:11px">タグ:</span>`+
+    tags.map(t=>`<span class="chip ${state.activeTags.has(t)?'active':''}" data-tag="${esc(t)}">${esc(t)} <span style="opacity:.6">${all.get(t)}</span></span>`).join("");
+}
+$("#tagFilter").addEventListener("click",e=>{
+  const chip=e.target.closest("[data-tag]"); if(!chip)return;
+  const t=chip.dataset.tag;
+  if(state.activeTags.has(t)) state.activeTags.delete(t); else state.activeTags.add(t);
+  render();
+});
+
+/* 列選択メニュー */
+function renderColMenu(){
+  const pop=$("#colPop");
+  if(pop.dataset.built) return;
+  pop.innerHTML=COLUMNS.map(c=>`<label><input type="checkbox" data-colk="${c.k}" ${state.visibleCols.has(c.k)?'checked':''}> ${esc(c.label)}</label>`).join("");
+  pop.dataset.built="1";
+  pop.addEventListener("change",e=>{
+    const cb=e.target.closest("[data-colk]"); if(!cb)return;
+    const k=cb.dataset.colk;
+    if(cb.checked) state.visibleCols.add(k); else state.visibleCols.delete(k);
+    persist(); render();
+  });
+}
+
+/* ============================================================
+   入出力（JSON / Excel / CSV）
+   ============================================================ */
+function download(filename, blob){
+  const a=document.createElement("a");
+  a.href=URL.createObjectURL(blob); a.download=filename;
+  document.body.appendChild(a); a.click();
+  setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove();},500);
+}
+function stamp(){ const d=new Date(); const p=n=>String(n).padStart(2,"0"); return `${d.getFullYear()}${p(d.getMonth()+1)}${p(d.getDate())}_${p(d.getHours())}${p(d.getMinutes())}`; }
+
+function exportJson(){
+  const withImg=$("#jsonWithImg").checked;
+  const cards=state.cards.map(c=>{ const o={...c}; if(!withImg) delete o.image; return o; });
+  const payload={ app:"meishi-registry", version:1, exportedAt:nowISO(), count:cards.length, cards };
+  download(`名刺データ_${stamp()}.json`, new Blob([JSON.stringify(payload,null,2)],{type:"application/json"}));
+  markDirty(false); toast("JSONを書き出しました","ok");
+}
+async function importJson(file){
+  try{
+    const text=await file.text();
+    const o=JSON.parse(text);
+    const incoming=(Array.isArray(o)?o:o.cards)||[];
+    if(!incoming.length){ toast("名刺データが見つかりません","err"); return; }
+    const mode = state.cards.length? (confirm(`${incoming.length} 件を読み込みます。\n\n[OK]=現在のデータに追加（重複はスキップ）\n[キャンセル]=現在のデータを置き換え`)?"merge":"replace") : "replace";
+    const norm=incoming.map(normalizeCard);
+    if(mode==="replace"){ state.cards=norm; }
+    else{
+      const sigs=new Set(state.cards.map(dupSig));
+      let added=0; norm.forEach(c=>{ if(!sigs.has(dupSig(c))){ state.cards.push(c); sigs.add(dupSig(c)); added++; } });
+      toast(`${added} 件を追加（重複 ${norm.length-added} 件はスキップ）`,"ok");
+    }
+    afterChange(); closeData();
+    if(mode==="replace") toast(`${norm.length} 件を読み込みました`,"ok");
+  }catch(e){ toast("JSONの読み込みに失敗しました","err"); console.error(e); }
+}
+
+async function exportSheet(kind){
+  await loadScript(CDN.xlsx);
+  const XLSX=window.XLSX;
+  const headMap={name:"氏名",kana:"ふりがな",company:"会社名",department:"部署",title:"役職",email:"メール",phone:"電話",mobile:"携帯",fax:"FAX",postal:"郵便番号",address:"住所",website:"Web",tags:"タグ",importDate:"取込日",exchangeDate:"交換日",notes:"メモ",createdAt:"登録日時",updatedAt:"更新日時",id:"ID"};
+  const rows=getFiltered().map(c=>{
+    const o={}; FIELDS_FOR_EXPORT.forEach(k=>{ o[headMap[k]] = k==="tags"? (c.tags||[]).join(", ") : (c[k]||""); }); return o;
+  });
+  const ws=XLSX.utils.json_to_sheet(rows, {header:FIELDS_FOR_EXPORT.map(k=>headMap[k])});
+  if(kind==="csv"){
+    const csv="\uFEFF"+XLSX.utils.sheet_to_csv(ws);
+    download(`名刺一覧_${stamp()}.csv`, new Blob([csv],{type:"text/csv;charset=utf-8"}));
+  }else{
+    const wb=XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb,ws,"名刺一覧");
+    XLSX.writeFile(wb, `名刺一覧_${stamp()}.xlsx`);
+  }
+  toast((kind==="csv"?"CSV":"Excel")+"を書き出しました（表示中の"+getFiltered().length+"件）","ok");
+}
+async function importSheet(file){
+  try{
+    await loadScript(CDN.xlsx);
+    const XLSX=window.XLSX;
+    const buf=await file.arrayBuffer();
+    const wb=XLSX.read(buf,{type:"array"});
+    const ws=wb.Sheets[wb.SheetNames[0]];
+    const json=XLSX.utils.sheet_to_json(ws,{defval:""});
+    if(!json.length){ toast("データ行がありません","err"); return; }
+    const map={ "氏名":"name","名前":"name","ふりがな":"kana","フリガナ":"kana","会社名":"company","会社":"company","部署":"department","所属":"department","役職":"title","肩書":"title","メール":"email","メールアドレス":"email","email":"email","電話":"phone","電話番号":"phone","tel":"phone","携帯":"mobile","携帯電話":"mobile","fax":"fax","FAX":"fax","郵便番号":"postal","住所":"address","web":"website","Web":"website","URL":"website","タグ":"tags","取込日":"importDate","交換日":"exchangeDate","名刺交換日":"exchangeDate","メモ":"notes","備考":"notes" };
+    const norm=json.map(r=>{
+      const o={};
+      Object.keys(r).forEach(h=>{ const k=map[h.trim()]||map[h.trim().toLowerCase()]; if(k) o[k]=String(r[h]).trim(); });
+      return normalizeCard(o);
+    }).filter(c=>c.name||c.company||c.email);
+    const sigs=new Set(state.cards.map(dupSig));
+    let added=0; norm.forEach(c=>{ if(!sigs.has(dupSig(c))){ state.cards.push(c); sigs.add(dupSig(c)); added++; } });
+    afterChange(); closeData();
+    toast(`${added} 件を取り込みました（重複 ${norm.length-added} 件スキップ）`,"ok");
+  }catch(e){ toast("Excel/CSVの取り込みに失敗しました","err"); console.error(e); }
+}
+
+/* ============================================================
+   変更後の共通処理
+   ============================================================ */
+function afterChange(){ persist(); markDirty(true); render(); }
+
+/* ============================================================
+   イベント配線
+   ============================================================ */
+// 取り込み
+$("#btnImport").onclick=()=>$("#fileInput").click();
+$("#fileInput").addEventListener("change",e=>{ if(e.target.files.length) handleFiles([...e.target.files]); e.target.value=""; });
+$$("[data-close-import]").forEach(b=>b.onclick=closeImport);
+
+// 手入力追加
+$("#btnAdd").onclick=()=>openEdit({importDate:todayISO()},null);
+
+// 編集モーダル閉じる
+$$("[data-close-edit]").forEach(b=>b.onclick=closeEdit);
+
+// テーブル操作
+$("#tbody").addEventListener("click",e=>{
+  const tr=e.target.closest("tr[data-id]"); if(!tr)return;
+  const id=tr.dataset.id;
+  const c=state.cards.find(x=>x.id===id); if(!c)return;
+  openEdit(c,{id});
+});
+$("#theadRow").addEventListener("click",e=>{
+  const th=e.target.closest("th[data-col]"); if(!th)return;
+  const col=COLUMNS.find(c=>c.k===th.dataset.col); if(!col||!col.sortable)return;
+  if(state.sortKey===col.k) state.sortDir=state.sortDir==="asc"?"desc":"asc";
+  else { state.sortKey=col.k; state.sortDir="asc"; }
+  render();
+});
+
+// 検索
+let qTimer;
+$("#q").addEventListener("input",e=>{ clearTimeout(qTimer); qTimer=setTimeout(()=>{ state.q=e.target.value; render(); },150); });
+$("#btnFilters").onclick=()=>$("#filterArea").classList.toggle("hidden");
+$$("#filterArea [data-f]").forEach(inp=>inp.addEventListener("input",()=>{
+  state.filters={};
+  $$("#filterArea [data-f]").forEach(i=>{ if(i.value.trim()) state.filters[i.dataset.f]=i.value.trim(); });
+  render();
+}));
+$("#btnClear").onclick=()=>{
+  state.q="";state.filters={};state.activeTags.clear();
+  $("#q").value=""; $$("#filterArea [data-f]").forEach(i=>i.value="");
+  render();
+};
+
+// 表示列メニュー
+$("#btnCols").onclick=(e)=>{ e.stopPropagation(); $("#colPop").classList.toggle("open"); };
+document.addEventListener("click",e=>{ if(!e.target.closest(".colmenu")) $("#colPop").classList.remove("open"); });
+
+// データメニュー
+function openData(){ $("#dataOverlay").classList.add("open"); }
+function closeData(){ $("#dataOverlay").classList.remove("open"); }
+$("#btnData").onclick=openData;
+$$("[data-close]").forEach(b=>b.onclick=closeData);
+$("#dExportJson").onclick=exportJson;
+$("#dImportJson").onclick=()=>$("#jsonFileInput").click();
+$("#jsonFileInput").addEventListener("change",e=>{ if(e.target.files[0]) importJson(e.target.files[0]); e.target.value=""; });
+$("#dExportXlsx").onclick=()=>exportSheet("xlsx");
+$("#dExportCsv").onclick=()=>exportSheet("csv");
+$("#dImportSheet").onclick=()=>$("#sheetFileInput").click();
+$("#sheetFileInput").addEventListener("change",e=>{ if(e.target.files[0]) importSheet(e.target.files[0]); e.target.value=""; });
+$("#dClear").onclick=()=>{
+  if(!confirm("端末内の全データを削除します。よろしいですか？（JSONで保存済みのファイルは残ります）"))return;
+  state.cards=[]; afterChange(); closeData(); toast("全データを削除しました");
+};
+
+// ESCで閉じる
+document.addEventListener("keydown",e=>{
+  if(e.key==="Escape"){ closeEdit(); closeData(); $("#colPop").classList.remove("open"); }
+  if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==="s"){ e.preventDefault(); openData(); }
+});
+// 離脱警告
+window.addEventListener("beforeunload",e=>{ if(state.dirty){ e.preventDefault(); e.returnValue=""; } });
+
+// ドラッグ&ドロップで取り込み
+["dragover","drop"].forEach(ev=>document.addEventListener(ev,e=>e.preventDefault()));
+document.addEventListener("drop",e=>{
+  const files=[...(e.dataTransfer?.files||[])].filter(f=>f.type.startsWith("image/")||f.type==="application/pdf");
+  if(files.length) handleFiles(files);
+});
+
+/* ---- 起動 ---- */
+loadLocal();
+markDirty(false);
+render();
+</script>
+</body>
+</html>
